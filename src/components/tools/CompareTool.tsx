@@ -26,6 +26,7 @@ import {
   type VisualDiffResult,
 } from '../../utils/pdfDiff'
 import { usePipeline } from '../../utils/pipelineContext'
+import { recordUse } from '../../utils/usagePing'
 import ToolSeoContent from './shared/ToolSeoContent'
 import { NativeToolLayout } from './shared/NativeToolLayout'
 
@@ -72,6 +73,12 @@ export default function CompareTool() {
   const [diffOverlayHost, setDiffOverlayHost] = useState<HTMLDivElement | null>(null)
 
   const maxPages = Math.max(slotA?.pageCount ?? 0, slotB?.pageCount ?? 0)
+
+  const readyA = slotA && !slotA.isLocked ? slotA.file : null
+  const readyB = slotB && !slotB.isLocked ? slotB.file : null
+  useEffect(() => {
+    if (readyA && readyB) recordUse('done')
+  }, [readyA, readyB])
 
   useEffect(() => {
     const pipelined = consumePipelineFile()

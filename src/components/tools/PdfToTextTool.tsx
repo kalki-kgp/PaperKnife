@@ -5,6 +5,7 @@ import Tesseract from 'tesseract.js'
 
 import { getPdfMetaData, loadPdfDocument, unlockPdf, downloadFile } from '../../utils/pdfHelpers'
 import { usePipeline } from '../../utils/pipelineContext'
+import { recordUse } from '../../utils/usagePing'
 import ToolSeoContent from './shared/ToolSeoContent'
 import { NativeToolLayout } from './shared/NativeToolLayout'
 
@@ -91,7 +92,7 @@ export default function PdfToTextTool() {
         }
         await worker.terminate()
       }
-      setExtractedText(result); toast.success('Complete!')
+      setExtractedText(result); recordUse('done'); toast.success('Complete!')
     } catch (err: any) { toast.error(err.message) } finally { setIsProcessing(false) }
   }
 

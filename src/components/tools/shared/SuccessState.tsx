@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react'
 import { toast } from 'sonner'
 import { downloadFile, shareFile } from '../../../utils/pdfHelpers'
 import PdfPreview from '../../PdfPreview'
+import { recordUse } from '../../../utils/usagePing'
 
 interface SuccessStateProps {
   message: string
@@ -19,7 +20,10 @@ export default function SuccessState({ message, downloadUrl, fileName, onStartOv
   const [promoVisible, setPromoVisible] = useState(true)
 
   useEffect(() => {
-    
+    recordUse('done')
+  }, [downloadUrl])
+
+  useEffect(() => {
     // Auto-Download Logic
     const shouldAutoDownload = localStorage.getItem('autoDownload') === 'true'
     if (shouldAutoDownload) {

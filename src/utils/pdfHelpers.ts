@@ -14,6 +14,7 @@
 
 import * as pdfjsLib from 'pdfjs-dist';
 import pdfWorker from 'pdfjs-dist/build/pdf.worker.min.mjs?url';
+import { recordUse } from './usagePing';
 
 pdfjsLib.GlobalWorkerOptions.workerSrc = pdfWorker;
 
@@ -41,6 +42,7 @@ export const downloadFile = async (data: Uint8Array | string, fileName: string, 
   link.click();
   document.body.removeChild(link);
   URL.revokeObjectURL(url);
+  recordUse('saved');
   return true;
 };
 
@@ -58,6 +60,7 @@ export const shareFile = async (data: Uint8Array | string, fileName: string, mim
         title: fileName,
         text: 'Shared via PaperKnife',
       });
+      recordUse('saved');
       return true;
     } catch {
       console.error('Web share failed, falling back to download');

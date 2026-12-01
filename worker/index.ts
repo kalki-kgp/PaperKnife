@@ -13,8 +13,10 @@
 //
 // POST /api/ping adds one to a daily counter. What is kept per day:
 // page path (only the app's own routes), the linking site's hostname, the visitor's
-// country (from Cloudflare), visit-or-view, and whether PaperKnife runs as an installed
-// app. No IP address, cookie, user agent or identifier is stored, and nothing about files.
+// country (from Cloudflare), visit-or-view, whether the device opened PaperKnife before,
+// and whether PaperKnife runs as an installed app.
+// POST /api/use counts a tool producing a result or the result being saved, per route.
+// No IP address, cookie, user agent or identifier is stored, and nothing about files.
 
 import { routeSeo } from '../src/seo'
 
@@ -58,10 +60,37 @@ async function ping(request: Request, env: Env): Promise<Response> {
   const day = new Date().toISOString().slice(0, 10)
   const kind = body.kind === 'visit' ? 'visit' : 'view'
   const country = String((request as Request & { cf?: { country?: string } }).cf?.country ?? '').slice(0, 2) || '??'
-  await env.STATS.prepare(
+  const installed = body.installed ? 1 : 0
+  const hit = env.STATS.prepare(
     `INSERT INTO hits (day, path, ref, country, kind, installed, n) VALUES (?, ?, ?, ?, ?, ?, 1)
      ON CONFLICT (day, path, ref, country, kind, installed) DO UPDATE SET n = n + 1`
-  ).bind(day, cleanPath(body.path), kind === 'visit' ? cleanRef(body.ref) : '', country, kind, body.installed ? 1 : 0).run()
+  ).bind(day, cleanPath(body.path), kind === 'visit' ? cleanRef(body.ref) : '', country, kind, installed)
+  if (kind === 'visit' && typeof body.returning === 'boolean') {
+    const visitor = env.STATS.prepare(
+      `INSERT INTO visitors (day, repeat, ref, installed, n) VALUES (?, ?, ?, ?, 1)
+       ON CONFLICT (day, repeat, ref, installed) DO UPDATE SET n = n + 1`
+    ).bind(day, body.returning ? 1 : 0, cleanRef(body.ref), installed)
+    await env.STATS.batch([hit, visitor])
+  } else {
+    await hit.run()
+  }
+  return new Response(null, { status: 204 })
+}
+
+async function use(request: Request, env: Env): Promise<Response> {
+  if (request.method !== 'POST') return new Response(null, { status: 405 })
+  if (!sameSite(request)) return new Response(null, { status: 403 })
+  let body: Record<string, unknown>
+  try {
+    body = await request.json()
+  } catch {
+    return new Response(null, { status: 400 })
+  }
+  if (body.event !== 'done' && body.event !== 'saved') return new Response(null, { status: 400 })
+  await env.STATS.prepare(
+    `INSERT INTO uses (day, path, event, installed, n) VALUES (?, ?, ?, ?, 1)
+     ON CONFLICT (day, path, event, installed) DO UPDATE SET n = n + 1`
+  ).bind(new Date().toISOString().slice(0, 10), cleanPath(body.path), body.event, body.installed ? 1 : 0).run()
   return new Response(null, { status: 204 })
 }
 
@@ -69,6 +98,7 @@ export default {
   async fetch(request: Request, env: Env): Promise<Response> {
     const url = new URL(request.url)
     if (url.pathname === '/api/ping') return ping(request, env)
+    if (url.pathname === '/api/use') return use(request, env)
     if (url.pathname.startsWith('/api/')) return new Response(null, { status: 404 })
     return env.ASSETS.fetch(request)
   }
