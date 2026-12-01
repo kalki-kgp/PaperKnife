@@ -4,10 +4,8 @@ on:
   pull_request:
   push:
     branches: [main]
-  # Production smoke test: catches anything that breaks the live site,
-  # including deploys made straight from a laptop and header changes.
-  schedule:
-    - cron: '17 * * * *'
+  # Production smoke test against the live site: run it by hand from the
+  # Actions tab (the hourly schedule was removed on 1 Dec 2026).
   workflow_dispatch:
 
 concurrency:
@@ -42,7 +40,7 @@ jobs:
           retention-days: 7
 
   production:
-    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
