@@ -65,7 +65,7 @@ const staticToolContent = (routePath: string) => {
   const list = (tag: string, items: string[]) =>
     `<${tag} class="space-y-2 text-sm text-gray-600 leading-relaxed list-inside ${tag === 'ol' ? 'list-decimal' : 'list-disc'}">${items.map((i) => `<li>${e(i)}</li>`).join('')}</${tag}>`
   return [
-    '<main class="max-w-3xl mx-auto px-6 py-16 space-y-10">',
+    '<main data-prerendered class="max-w-3xl mx-auto px-6 py-16 space-y-10">',
     `<div><h1 class="text-3xl md:text-5xl font-black text-gray-900 mb-3">${e(c.title)}</h1>`,
     `<p class="text-sm md:text-base text-gray-500 leading-relaxed">${e(routeSeo[routePath].description)}</p></div>`,
     `<div><h2 class="text-2xl md:text-3xl font-black text-gray-900 tracking-tight mb-3">${e(c.headline)}</h2>`,
@@ -96,7 +96,7 @@ const staticHomeContent = (shell: string, paths: string[]) => {
   }
   const tools = paths.filter(isToolPath)
   return [
-    '<main class="max-w-3xl mx-auto px-6 py-16 space-y-10">',
+    '<main data-prerendered class="max-w-3xl mx-auto px-6 py-16 space-y-10">',
     '<div><h1 class="text-5xl md:text-7xl font-bold tracking-tight text-gray-900 mb-8 leading-tight">Your PDFs, Your Peace. <span class="text-terracotta-500">Your Protector.</span></h1>',
     `<p class="text-sm md:text-base text-gray-500 leading-relaxed">${e(routeSeo['/'].description)}</p></div>`,
     '<div><h2 class="text-2xl md:text-3xl font-black text-gray-900 tracking-tight mb-3">PDF tools</h2>',
