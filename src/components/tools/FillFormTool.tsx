@@ -376,29 +376,7 @@ export default function FillFormTool() {
         </div>
       )}
 
-      <ToolSeoContent
-        title="Fill PDF Form"
-        headline="Fill In PDF Forms Online, Privately"
-        description="Type answers straight into a PDF's form fields — text boxes, checkboxes, radio buttons and dropdowns — then download the completed form or sign it. Everything runs in your browser, so the form and your answers never leave your device."
-        benefits={[
-          "Fill text fields, checkboxes, radio buttons and dropdowns.",
-          "Works with forms that block editing, such as many tax and government forms.",
-          "Lock your answers into the page before sending, or keep them editable.",
-          "Go straight from a filled form to adding your signature.",
-        ]}
-        howItWorks={[
-          "Open a fillable PDF form.",
-          "Type into the fields on the page, or switch to the list view on a phone.",
-          "Save the filled PDF.",
-          "Download or share it, or choose “Sign this PDF” to add your signature.",
-        ]}
-        faqs={[
-          { q: "Are my answers uploaded anywhere?", a: "No. The form is read and filled entirely in your browser. Nothing you type is sent to a server." },
-          { q: "Why does my PDF say it has no fillable fields?", a: "Some forms are just printed pages with lines — scanned or exported without interactive fields. Those can't be typed into here. You can still sign them with the Signature tool." },
-          { q: "What is an XFA form?", a: "XFA is an older Adobe format used by some government agencies. Only Adobe Acrobat and Acrobat Reader can fill these. Most modern fillable PDFs use standard fields and work here." },
-          { q: "What does “Lock answers into the page” do?", a: "It flattens the form: your answers become part of the page, so they look the same in every viewer and can't be changed by accident. Untick it if you want to come back and edit later." },
-        ]}
-      />
+      <ToolSeoContent route="/fill-pdf" />
     </NativeToolLayout>
   )
 }

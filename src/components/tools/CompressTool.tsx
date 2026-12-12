@@ -837,29 +837,7 @@ export default function CompressTool() {
           )}
         </div>
       )}
-      <ToolSeoContent
-        title="Compress PDF"
-        headline="Compress PDF Files Without Losing Quality"
-        description="Reduce your PDF file size for easier sharing and storage. PaperKnife's compression tool analyzes each document the moment you upload it, shows you exactly how small it can go, and never returns a file bigger than the one you gave it — all in your browser, with no uploads."
-        benefits={[
-          "Per-file analysis: we probe your PDF and project the output size live as you move the slider.",
-          "Guaranteed non-bloat: if compression would make the file bigger, we keep your original automatically.",
-          "Lossless mode for text-heavy PDFs — structure is re-packed without touching quality.",
-          "100% local processing: your documents are never uploaded to any server.",
-        ]}
-        howItWorks={[
-          "Upload the PDF you want to compress.",
-          "Wait a second while PaperKnife measures how much it can shrink.",
-          "Drag the quality slider — see the projected size update instantly.",
-          "Click 'Compress' and download the smaller PDF.",
-        ]}
-        faqs={[
-          { q: "Why did another tool make my PDF bigger?", a: "Many compressors always re-render every page as a JPEG. For text-heavy PDFs, that's much larger than the original compact text. PaperKnife detects this and falls back to a lossless re-pack — or keeps your original if nothing helps." },
-          { q: "What does the slider actually do?", a: "It picks the render scale and JPEG quality used when images need to be downsampled. Left = smaller file, more visible compression. Right = larger file, near-original quality. The projected size updates live." },
-          { q: "Can I compress password-protected PDFs?", a: "Yes. Enter the password when prompted and the tool will compress it while keeping the encryption settings." },
-          { q: "Is this better than online compression tools?", a: "For privacy, absolutely. Unlike online tools that upload your files to their servers, PaperKnife compresses everything locally. Your sensitive documents never leave your device." },
-        ]}
-      />
+      <ToolSeoContent route="/compress" />
     </NativeToolLayout>
   )
 }

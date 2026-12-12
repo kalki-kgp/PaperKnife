@@ -1,24 +1,15 @@
 /**
  * SEO content section for tool pages.
  * Renders crawlable text (what it does, how it works, FAQ) below the tool UI.
+ * The text lives in src/toolSeoContent.ts, which the build also writes into
+ * each route's HTML.
  */
+import { toolSeoContent } from '../../../toolSeoContent'
 
-
-interface FaqItem {
-  q: string
-  a: string
-}
-
-interface ToolSeoContentProps {
-  title: string
-  headline: string
-  description: string
-  benefits: string[]
-  howItWorks: string[]
-  faqs: FaqItem[]
-}
-
-export default function ToolSeoContent({ title, headline, description, benefits, howItWorks, faqs }: ToolSeoContentProps) {
+export default function ToolSeoContent({ route }: { route: string }) {
+  const content = toolSeoContent[route]
+  if (!content) return null
+  const { title, headline, description, benefits, howItWorks, faqs } = content
 
   return (
     <section className="mt-16 border-t border-gray-100 dark:border-white/5 pt-10 space-y-10 max-w-3xl mx-auto">

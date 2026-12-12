@@ -16,6 +16,7 @@ import {
   sitemapPriority,
   sitemapChangefreq
 } from './src/seo'
+import { toolSeoContent } from './src/toolSeoContent'
 
 const base = process.env.VITE_BASE || '/'
 const buildId = Date.now().toString(36)
@@ -23,6 +24,8 @@ const buildId = Date.now().toString(36)
 
 const escapeHtml = (value: string) =>
   value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
+
+const FAQ_LD_BLOCK = /\s*<script type="application\/ld\+json">((?:(?!<\/script>)[\s\S])*?"FAQPage"(?:(?!<\/script>)[\s\S])*?)<\/script>/
 
 const routeJsonLd = (routePath: string, url: string) => {
   const name = shortName(routePath)
@@ -47,6 +50,74 @@ const routeJsonLd = (routePath: string, url: string) => {
     })
   }
   const json = JSON.stringify({ '@context': 'https://schema.org', '@graph': graph }, null, 2)
+  return `    <script type="application/ld+json">\n${json}\n    </script>\n  `
+}
+
+/**
+ * The tool's explainer as plain HTML inside #root, so the page has its heading
+ * and text before any JavaScript runs. createRoot() replaces it on mount with
+ * the app, which renders the same text from the same source under the tool.
+ */
+const staticToolContent = (routePath: string) => {
+  const c = toolSeoContent[routePath]
+  if (!c) return ''
+  const e = escapeHtml
+  const list = (tag: string, items: string[]) =>
+    `<${tag} class="space-y-2 text-sm text-gray-600 leading-relaxed list-inside ${tag === 'ol' ? 'list-decimal' : 'list-disc'}">${items.map((i) => `<li>${e(i)}</li>`).join('')}</${tag}>`
+  return [
+    '<main data-prerendered class="max-w-3xl mx-auto px-6 py-16 space-y-10">',
+    `<div><h1 class="text-3xl md:text-5xl font-black text-gray-900 mb-3">${e(c.title)}</h1>`,
+    `<p class="text-sm md:text-base text-gray-500 leading-relaxed">${e(routeSeo[routePath].description)}</p></div>`,
+    `<div><h2 class="text-2xl md:text-3xl font-black text-gray-900 tracking-tight mb-3">${e(c.headline)}</h2>`,
+    `<p class="text-sm md:text-base text-gray-500 leading-relaxed">${e(c.description)}</p></div>`,
+    `<div><h3 class="text-xs font-black uppercase tracking-[0.2em] text-terracotta-500 mb-4">Why use ${e(c.title)}?</h3>${list('ul', c.benefits)}</div>`,
+    `<div><h3 class="text-xs font-black uppercase tracking-[0.2em] text-terracotta-500 mb-4">How it works</h3>${list('ol', c.howItWorks)}</div>`,
+    '<div><h3 class="text-xs font-black uppercase tracking-[0.2em] text-terracotta-500 mb-4">Frequently asked questions</h3>',
+    c.faqs.map((f) => `<h4 class="text-sm font-bold text-gray-900 mt-4">${e(f.q)}</h4><p class="text-sm text-gray-500 leading-relaxed">${e(f.a)}</p>`).join(''),
+    '</div>',
+    `<p class="text-xs text-gray-400 leading-relaxed">${e(c.title)} by PaperKnife runs 100% in your browser. No files are uploaded to any server. Free, private, and no account required.</p>`,
+    '</main>'
+  ].join('')
+}
+
+/**
+ * The homepage as plain HTML: its heading, a link to every tool, and the FAQ
+ * already in index.html's FAQPage data, so the text and the structured data
+ * cannot drift apart.
+ */
+const staticHomeContent = (shell: string, paths: string[]) => {
+  const e = escapeHtml
+  const ld = shell.match(FAQ_LD_BLOCK)
+  let faqs: { q: string; a: string }[] = []
+  if (ld) {
+    const data = JSON.parse(ld[1])
+    const page = [data, ...(data['@graph'] ?? [])].find((n: { '@type'?: string }) => n['@type'] === 'FAQPage')
+    faqs = (page?.mainEntity ?? []).map((q: { name: string; acceptedAnswer: { text: string } }) => ({ q: q.name, a: q.acceptedAnswer.text }))
+  }
+  const tools = paths.filter(isToolPath)
+  return [
+    '<main data-prerendered class="max-w-3xl mx-auto px-6 py-16 space-y-10">',
+    '<div><h1 class="text-5xl md:text-7xl font-bold tracking-tight text-gray-900 mb-8 leading-tight">Your PDFs, Your Peace. <span class="text-terracotta-500">Your Protector.</span></h1>',
+    `<p class="text-sm md:text-base text-gray-500 leading-relaxed">${e(routeSeo['/'].description)}</p></div>`,
+    '<div><h2 class="text-2xl md:text-3xl font-black text-gray-900 tracking-tight mb-3">PDF tools</h2>',
+    `<ul class="space-y-2 text-sm text-gray-600 leading-relaxed">${tools.map((t) => `<li><a class="font-bold text-terracotta-500" href="${t}">${e(shortName(t))}</a>: ${e(routeSeo[t].description)}</li>`).join('')}</ul></div>`,
+    faqs.length ? '<div><h2 class="text-2xl md:text-3xl font-black text-gray-900 tracking-tight mb-3">Frequently asked questions</h2>' + faqs.map((f) => `<h3 class="text-sm font-bold text-gray-900 mt-4">${e(f.q)}</h3><p class="text-sm text-gray-500 leading-relaxed">${e(f.a)}</p>`).join('') + '</div>' : '',
+    '</main>'
+  ].join('')
+}
+
+const toolFaqJsonLd = (routePath: string) => {
+  const c = toolSeoContent[routePath]
+  if (!c?.faqs.length) return ''
+  const json = JSON.stringify({
+    '@context': 'https://schema.org',
+    '@type': 'FAQPage',
+    mainEntity: c.faqs.map((f) => ({
+      '@type': 'Question',
+      name: f.q,
+      acceptedAnswer: { '@type': 'Answer', text: f.a }
+    }))
+  }, null, 2)
   return `    <script type="application/ld+json">\n${json}\n    </script>\n  `
 }
 
@@ -125,11 +196,14 @@ function perRouteSeoHtml(): Plugin {
           html = html.replace(/<meta\s[^>]*name="robots"[^>]*>/, '<meta name="robots" content="noindex, follow" />')
         }
 
-        if (routePath !== '/') {
+        if (routePath === '/') {
+          html = html.replace('<div id="root"></div>', `<div id="root">${staticHomeContent(shell, paths)}</div>`)
+        } else {
           // The FAQ answers homepage questions; repeating it on every tool
           // page is duplicate structured data.
-          html = html.replace(/\s*<script type="application\/ld\+json">[\s\S]*?"FAQPage"[\s\S]*?<\/script>/, '')
-          html = html.replace('</head>', `${routeJsonLd(routePath, url)}</head>`)
+          html = html.replace(FAQ_LD_BLOCK, '')
+          html = html.replace('</head>', `${routeJsonLd(routePath, url)}${toolFaqJsonLd(routePath)}</head>`)
+          html = html.replace('<div id="root"></div>', `<div id="root">${staticToolContent(routePath)}</div>`)
         }
 
         const file = routePath === '/' ? 'index.html' : `${routePath.slice(1)}.html`

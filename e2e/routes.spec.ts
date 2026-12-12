@@ -19,6 +19,8 @@ for (const path of indexablePaths()) {
     expect(response?.status()).toBe(200)
     await expect(page).toHaveTitle(getRouteSeo(path).title)
     await expect(page.locator('#root')).not.toBeEmpty()
+    // The build prerenders the page's text into #root; the app must replace it.
+    await expect(page.locator('#root [data-prerendered]')).toHaveCount(0)
     // Give lazy chunks, fonts and workers time to hit the CSP.
     await page.waitForLoadState('networkidle', { timeout: 5_000 }).catch(() => {})
     expectNoProblems(problems)
