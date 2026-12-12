@@ -11,6 +11,7 @@ import { useObjectURL } from '../../utils/useObjectURL'
 import SuccessState from './shared/SuccessState'
 import ToolSeoContent from './shared/ToolSeoContent'
 import { NativeToolLayout } from './shared/NativeToolLayout'
+import { COMPRESS_TARGETS, type CompressTarget } from '../../seo'
 
 // -----------------------------------------------------------------------------
 // Quality model
@@ -31,15 +32,23 @@ const QUALITY_STOPS: QualityStop[] = [
   { t: 100, scale: 2.0, jpeg: 0.92 },
 ]
 
+// Only "fit under X KB" goes below t=0: lower JPEG quality first, since cutting
+// resolution is what makes text unreadable.
+const LOW_STOPS: QualityStop[] = [
+  { t: -100, scale: 0.6, jpeg: 0.15 },
+  { t: -50, scale: 0.7, jpeg: 0.22 },
+]
+
 // Roughly cap canvas pixels so we don't OOM on huge page sizes.
 const MAX_SAMPLE_PIXELS = 4_000_000
 const MAX_RENDER_PIXELS = 8_000_000
 
 function interpolateStop(t: number): QualityStop {
-  const clamped = Math.max(0, Math.min(100, t))
-  for (let i = 0; i < QUALITY_STOPS.length - 1; i++) {
-    const a = QUALITY_STOPS[i]
-    const b = QUALITY_STOPS[i + 1]
+  const stops = [...LOW_STOPS, ...QUALITY_STOPS]
+  const clamped = Math.max(stops[0].t, Math.min(100, t))
+  for (let i = 0; i < stops.length - 1; i++) {
+    const a = stops[i]
+    const b = stops[i + 1]
     if (clamped >= a.t && clamped <= b.t) {
       const f = (clamped - a.t) / (b.t - a.t)
       return {
@@ -83,6 +92,18 @@ function bestProjection(t: number, analysis: Analysis): { size: number; source: 
   ]
   candidates.sort((a, b) => a.size - b.size)
   return candidates[0]
+}
+
+// Headroom for the estimate, which extrapolates from two sample pages.
+const TARGET_MARGIN = 0.9
+
+/** Highest quality whose estimated output fits the target, or 0 when none does. */
+function plannedTForTarget(analysis: Analysis | undefined, target: number): { t: number; fits: boolean } {
+  if (!analysis) return { t: 0, fits: false }
+  for (let t = 100; t >= 0; t--) {
+    if (bestProjection(t, analysis).size <= target * TARGET_MARGIN) return { t, fits: true }
+  }
+  return { t: 0, fits: false }
 }
 
 function formatBytes(bytes: number): string {
@@ -266,9 +287,13 @@ type CompressPdfFile = {
   resultUrl?: string
   resultSize?: number
   resultSource?: 'raster' | 'lossless' | 'original'
+  /** With a size target: whether the result came in under it. */
+  resultFits?: boolean
 }
 
-export default function CompressTool() {
+type Compressed = { size: number; buffer: Uint8Array; source: 'raster' | 'lossless' | 'original' }
+
+export default function CompressTool({ target: routeTarget }: { target?: CompressTarget } = {}) {
   const fileInputRef = useRef<HTMLInputElement>(null)
   const { consumePipelineFile, setPipelineFile, lastPipelinedFile } = usePipeline()
   const { objectUrl, createUrl, clearUrls } = useObjectURL()
@@ -278,6 +303,9 @@ export default function CompressTool() {
   // Slider value: 0 = smallest file, 100 = highest quality. Default leans
   // toward smaller files since that's what most users want.
   const [quality, setQuality] = useState<number>(35)
+  // "Fit under" limit; null = the quality slider decides.
+  const [target, setTarget] = useState<CompressTarget | null>(routeTarget ?? null)
+  useEffect(() => setTarget(routeTarget ?? null), [routeTarget])
   const [showSuccess, setShowSuccess] = useState(false)
 
   useEffect(() => {
@@ -405,21 +433,27 @@ export default function CompressTool() {
     if (!analysisSummary) return null
     const analyzed = files.filter(f => f.analysis)
     let totalDelivered = 0
-    for (const f of analyzed) totalDelivered += bestProjection(effectiveT, f.analysis!).size
+    for (const f of analyzed) {
+      const t = target ? plannedTForTarget(f.analysis, target.bytes).t : effectiveT
+      totalDelivered += bestProjection(t, f.analysis!).size
+    }
     const delta = totalDelivered - analysisSummary.totalOriginal
     const percent = analysisSummary.totalOriginal > 0 ? (delta / analysisSummary.totalOriginal) * 100 : 0
     return { totalOriginal: analysisSummary.totalOriginal, totalDelivered, delta, percent }
-  }, [files, effectiveT, analysisSummary])
+  }, [files, effectiveT, analysisSummary, target])
+
+  const targetMayMiss = !!target && files.some(f => f.analysis && !plannedTForTarget(f.analysis, target.bytes).fits)
 
   const anyAnalyzing = files.some(f => f.status === 'analyzing')
   const hasReadyFiles = files.some(f => !f.isLocked && f.status === 'pending' && f.analysis)
   const hasUnanalyzedReady = files.some(f => !f.isLocked && f.status === 'pending' && !f.analysis)
 
-  const compressSingleFile = async (
+  const compressToBuffer = async (
     item: CompressPdfFile,
     qualityT: number,
-    onProgress?: (p: number) => void
-  ): Promise<{ url: string; size: number; buffer: Uint8Array; source: 'raster' | 'lossless' | 'original' }> => {
+    onProgress?: (p: number) => void,
+    targetBytes?: number
+  ): Promise<Compressed> => {
     const params = interpolateStop(qualityT)
     const originalBuffer = new Uint8Array(await item.file.arrayBuffer())
     const originalSize = originalBuffer.byteLength
@@ -442,8 +476,9 @@ export default function CompressTool() {
     const minNonRaster = Math.min(losslessSize, originalSize)
 
     // Skip the expensive rasterization path when analysis already proves it
-    // would produce a larger file than the best non-raster candidate.
-    const shouldRasterize = rasterEstimate < minNonRaster * 0.98
+    // would produce a larger file than the best non-raster candidate. With a
+    // size target, keep the real text when it already fits, else rasterize.
+    const shouldRasterize = targetBytes !== undefined ? minNonRaster > targetBytes : rasterEstimate < minNonRaster * 0.98
 
     let rasterBytes: Uint8Array | null = null
     if (shouldRasterize) {
@@ -515,11 +550,36 @@ export default function CompressTool() {
     if (losslessBytes) candidates.push({ size: losslessBytes.byteLength, buffer: losslessBytes, source: 'lossless' })
     if (rasterBytes) candidates.push({ size: rasterBytes.byteLength, buffer: rasterBytes, source: 'raster' })
     candidates.sort((a, b) => a.size - b.size)
-    const winner = candidates[0]
-
-    const blob = new Blob([winner.buffer as any], { type: 'application/pdf' })
     onProgress?.(100)
-    return { url: createUrl(blob), size: winner.size, buffer: winner.buffer, source: winner.source }
+    return candidates[0]
+  }
+
+  /**
+   * Starts at the quality the estimate says fits, then steps down on the real
+   * output size, into the low stops if needed. Returns the first result under
+   * the target, or the smallest one tried.
+   */
+  const compressToTarget = async (item: CompressPdfFile, targetBytes: number, onProgress?: (p: number) => void): Promise<Compressed & { fits: boolean }> => {
+    let t = plannedTForTarget(item.analysis, targetBytes).t
+    let smallest: Compressed | null = null
+    for (let attempt = 0; attempt < 6; attempt++) {
+      const result = await compressToBuffer(item, t, onProgress, targetBytes)
+      if (!smallest || result.size < smallest.size) smallest = result
+      if (result.size <= targetBytes) return { ...result, fits: true }
+      if (result.source !== 'raster' || t <= -100) break
+      t = t > 0 ? Math.max(0, Math.floor(t / 2) - 5) : t - 35
+    }
+    return { ...smallest!, fits: false }
+  }
+
+  const compressSingleFile = async (
+    item: CompressPdfFile,
+    qualityT: number,
+    onProgress?: (p: number) => void
+  ): Promise<Compressed & { url: string; fits?: boolean }> => {
+    const result = target ? await compressToTarget(item, target.bytes, onProgress) : await compressToBuffer(item, qualityT, onProgress)
+    const blob = new Blob([result.buffer as any], { type: 'application/pdf' })
+    return { ...result, url: createUrl(blob) }
   }
 
   const startBatchCompression = async () => {
@@ -535,9 +595,9 @@ export default function CompressTool() {
       const item = pendingFiles[i]
       setFiles(prev => prev.map(f => (f.id === item.id ? { ...f, status: 'processing' } : f)))
       try {
-        const { url, size, buffer, source } = await compressSingleFile(item, effectiveT, isSingle ? setGlobalProgress : undefined)
+        const { url, size, buffer, source, fits } = await compressSingleFile(item, effectiveT, isSingle ? setGlobalProgress : undefined)
         results.push({ name: item.file.name.replace('.pdf', '-compressed.pdf'), buffer })
-        setFiles(prev => prev.map(f => (f.id === item.id ? { ...f, status: 'completed', resultUrl: url, resultSize: size, resultSource: source } : f)))
+        setFiles(prev => prev.map(f => (f.id === item.id ? { ...f, status: 'completed', resultUrl: url, resultSize: size, resultSource: source, resultFits: fits } : f)))
         addActivity({ name: item.file.name.replace('.pdf', '-compressed.pdf'), tool: 'Compress', size, resultUrl: url })
         if (pendingFiles.length === 1) {
           const originalBuffer = await pendingFiles[0].file.arrayBuffer()
@@ -548,7 +608,7 @@ export default function CompressTool() {
             originalBuffer: new Uint8Array(originalBuffer),
             sourceTool: 'compress',
           })
-          if (source === 'original') {
+          if (source === 'original' && !target) {
             toast('Your PDF is already well optimized — kept the original file.', { icon: <ShieldCheck size={16} /> })
           }
         }
@@ -617,8 +677,8 @@ export default function CompressTool() {
 
   return (
     <NativeToolLayout
-      title="Compress PDF"
-      description="Reduce file size while maintaining quality. Everything stays on your device."
+      title={routeTarget ? `Compress PDF to ${routeTarget.label}` : 'Compress PDF'}
+      description={routeTarget ? 'Pick the size your form allows. Everything stays on your device.' : 'Reduce file size while maintaining quality. Everything stays on your device.'}
       actions={files.length > 0 && !showSuccess && <ActionButton />}
     >
       <input type="file" multiple accept=".pdf" className="hidden" ref={fileInputRef} onChange={e => e.target.files && handleFiles(e.target.files)} />
@@ -682,7 +742,7 @@ export default function CompressTool() {
                       )}
                       {f.analysis && (
                         <p className="text-[10px] font-black uppercase tracking-tighter text-terracotta-500">
-                          → {formatBytes(bestProjection(effectiveT, f.analysis).size)}
+                          → {formatBytes(bestProjection(target ? plannedTForTarget(f.analysis, target.bytes).t : effectiveT, f.analysis).size)}
                         </p>
                       )}
                     </div>
@@ -735,8 +795,35 @@ export default function CompressTool() {
                   </span>
                 </div>
 
+                <div className="flex flex-wrap items-center gap-2 mb-6">
+                  <span className="text-[9px] font-black uppercase text-gray-400 tracking-widest mr-1">Fit under</span>
+                  {[null, ...COMPRESS_TARGETS].map(t => {
+                    const active = (t?.path ?? null) === (target?.path ?? null)
+                    return (
+                      <button
+                        key={t?.path ?? 'any'}
+                        onClick={() => setTarget(t)}
+                        aria-pressed={active}
+                        className={`px-3 py-1.5 rounded-full text-[10px] font-black uppercase tracking-widest border transition-colors ${
+                          active
+                            ? 'bg-terracotta-500 border-terracotta-500 text-white'
+                            : 'border-gray-200 dark:border-zinc-700 text-gray-500 dark:text-zinc-400 hover:border-terracotta-400 hover:text-terracotta-500'
+                        }`}
+                      >
+                        {t ? t.label : 'Any size'}
+                      </button>
+                    )
+                  })}
+                </div>
+
                 {/* Slider is shown only when it actually changes the output size. */}
-                {analysisSummary?.sliderMatters ? (
+                {target ? (
+                  <p className="text-[11px] text-gray-500 dark:text-zinc-400 leading-relaxed">
+                    {targetMayMiss
+                      ? `This may not fit under ${target.label}. PaperKnife will try smaller settings and keep the smallest result.`
+                      : `PaperKnife will use the best quality that stays under ${target.label}.`}
+                  </p>
+                ) : analysisSummary?.sliderMatters ? (
                   <div className="space-y-3">
                     <input
                       type="range"
@@ -806,8 +893,11 @@ export default function CompressTool() {
                 const result = f.resultSize || original
                 const delta = result - original
                 const percent = original > 0 ? (delta / original) * 100 : 0
-                const message =
-                  f.resultSource === 'original'
+                const message = target
+                  ? f.resultFits
+                    ? `${formatBytes(original)} → ${formatBytes(result)}  •  under ${target.label}`
+                    : `Smallest possible: ${formatBytes(result)}. It didn't fit under ${target.label}; try splitting the PDF.`
+                  : f.resultSource === 'original'
                     ? `Already optimized — kept your original (${formatBytes(original)}).`
                     : delta < 0
                     ? `${formatBytes(original)} → ${formatBytes(result)}  •  ${Math.abs(percent).toFixed(0)}% smaller`
@@ -837,7 +927,7 @@ export default function CompressTool() {
           )}
         </div>
       )}
-      <ToolSeoContent route="/compress" />
+      <ToolSeoContent route={routeTarget?.path ?? '/compress'} />
     </NativeToolLayout>
   )
 }

@@ -8,6 +8,8 @@
  * (at your option) any later version.
  */
 
+import { COMPRESS_TARGETS } from './seo'
+
 /**
  * The explainer under each tool (what it does, how it works, FAQ). One source
  * for both the React section and the static HTML the build writes into each
@@ -27,7 +29,32 @@ export interface ToolSeoText {
   faqs: ToolFaq[]
 }
 
+const compressTargetContent = (label: string): ToolSeoText => ({
+  title: `Compress PDF to ${label}`,
+  headline: `Get a PDF under ${label} without uploading it`,
+  description: `Many application forms, exam portals and government sites only accept PDFs under ${label}. Pick the limit and PaperKnife compresses each file to the highest quality that still fits. It all happens on your device, so ID cards, certificates and marksheets never leave it.`,
+  benefits: [
+    `Aims for the limit: it keeps as much quality as ${label} allows instead of crushing every page.`,
+    'Tries smaller settings by itself if the first pass is still too big.',
+    'Your documents stay on your device. Nothing is uploaded, so it is safe for ID proofs and certificates.',
+    'Free, no account, no watermark, and it works offline once the page has loaded.'
+  ],
+  howItWorks: [
+    'Choose or drop your PDF.',
+    `"Fit under ${label}" is already picked. Choose another limit if your form asks for one.`,
+    'Click Compress. PaperKnife works out the best quality that fits.',
+    'Download the file and upload it to your form.'
+  ],
+  faqs: [
+    { q: `What if my PDF can't get under ${label}?`, a: 'Long documents with many pages may not fit. PaperKnife then gives you the smallest version it can make and tells you its size. Splitting the PDF or removing pages usually gets it under the limit.' },
+    { q: 'Will the text still be readable?', a: `PaperKnife uses the highest quality that fits under ${label}, and you can compare the result with the original before downloading. For one or two page documents such as certificates the text normally stays sharp.` },
+    { q: 'Is it safe to compress ID cards and marksheets here?', a: 'Yes. Your browser processes the file on your own device and never uploads it. You can even go offline after the page loads and it still works.' },
+    { q: 'Can I still select the text after compressing?', a: 'Not when the file has to shrink a lot. To reach small sizes the pages are saved as images, so the text can no longer be selected or searched. If a lossless rebuild already fits, the text is kept.' }
+  ]
+})
+
 export const toolSeoContent: Record<string, ToolSeoText> = {
+  ...Object.fromEntries(COMPRESS_TARGETS.map(({ path, label }) => [path, compressTargetContent(label)])),
   "/compare": {
     "title": "Compare PDFs",
     "headline": "Compare two PDFs and see exactly what changed",

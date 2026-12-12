@@ -48,6 +48,41 @@ const makePng = (size: number) => {
 
 const PNG = makePng(200)
 
+// Photo-like (smooth shading plus grain) and far over the size limits users
+// pick, so "fit under" has to rasterize and step down to get there.
+const makeScanPng = (width: number, height: number) => {
+  const header = Buffer.alloc(13)
+  header.writeUInt32BE(width, 0)
+  header.writeUInt32BE(height, 4)
+  header.set([8, 2, 0, 0, 0], 8)
+  const stride = width * 3 + 1
+  const rows = Buffer.alloc(height * stride)
+  let seed = 7
+  for (let y = 0; y < height; y++) {
+    for (let x = 0; x < width; x++) {
+      seed = (seed * 1103515245 + 12345) & 0x7fffffff
+      const grain = (seed % 41) - 20
+      const base = 128 + 60 * Math.sin(x / 37) * Math.cos(y / 53)
+      const v = Math.max(0, Math.min(255, Math.round(base + grain)))
+      rows.set([v, Math.max(0, v - 30), Math.min(255, v + 20)], y * stride + 1 + x * 3)
+    }
+  }
+  return Buffer.concat([
+    Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
+    pngChunk('IHDR', header),
+    pngChunk('IDAT', deflateSync(rows)),
+    pngChunk('IEND', Buffer.alloc(0))
+  ])
+}
+
+const scanPdf = async () => {
+  const doc = await PDFDocument.create()
+  const image = await doc.embedPng(makeScanPng(1240, 1754))
+  const page = doc.addPage([595, 842])
+  page.drawImage(image, { x: 0, y: 0, width: 595, height: 842 })
+  return doc.save()
+}
+
 const samplePdf = async () => {
   const doc = await PDFDocument.create()
   const font = await doc.embedFont(StandardFonts.Helvetica)
@@ -86,4 +121,5 @@ export const writeFixtures = async () => {
   writeFileSync(fixture('form.pdf'), await formPdf())
   writeFileSync(fixture('sample.png'), PNG)
   writeFileSync(fixture('sample.docx'), await sampleDocx())
+  writeFileSync(fixture('scan.pdf'), await scanPdf())
 }

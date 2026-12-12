@@ -36,6 +36,7 @@ import {
   subscribeToSharedFileReady
 } from './utils/externalFileIntake'
 import ScrollToTop from './components/ScrollToTop'
+import { COMPRESS_TARGETS } from './seo'
 
 import WebView from './components/WebView'
 import About from './components/About'
@@ -375,6 +376,9 @@ function App() {
               <Route path="/protect" element={<ProtectTool />} />
               <Route path="/unlock" element={<UnlockTool />} />
               <Route path="/compress" element={<CompressTool />} />
+              {COMPRESS_TARGETS.map((target) => (
+                <Route key={target.path} path={target.path} element={<CompressTool target={target} />} />
+              ))}
               <Route path="/pdf-to-image" element={<PdfToImageTool />} />
               <Route path="/rotate-pdf" element={<RotateTool />} />
               <Route path="/crop-pdf" element={<CropTool />} />

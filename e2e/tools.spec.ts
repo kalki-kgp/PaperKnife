@@ -10,6 +10,7 @@
 
 import { expect, test, type Page } from '@playwright/test'
 import { fixture } from './fixtures'
+import { COMPRESS_TARGETS } from '../src/seo'
 import { expectDownloadedFile, expectNoProblems, expectResultScreenWorks, watchPage, type OutputKind } from './helpers'
 
 interface ToolCase {
@@ -133,5 +134,22 @@ test('/compare renders a diff and exports the report', async ({ page }) => {
   const downloadEvent = page.waitForEvent('download')
   await report.click()
   await expectDownloadedFile(await downloadEvent, ['pdf', 'zip', 'image', 'text'])
+  expectNoProblems(problems)
+})
+
+test('/compress-pdf-to-200kb brings a large scan under 200,000 bytes', async ({ page }) => {
+  const target = COMPRESS_TARGETS.find(t => t.path === '/compress-pdf-to-200kb')!
+  const problems = await watchPage(page)
+  await openTool(page, target.path, ['scan.pdf'])
+  await expect(page.getByRole('button', { name: target.label, pressed: true })).toBeVisible({ timeout: 30_000 })
+  await actionButton(page, 'Compress PDF').click()
+
+  const downloadButton = page.getByRole('button', { name: 'Download', exact: true })
+  await expect(downloadButton).toBeVisible({ timeout: 90_000 })
+  await expect(page.getByText(`under ${target.label}`)).toBeVisible()
+  const downloadEvent = page.waitForEvent('download')
+  await downloadButton.click()
+  const bytes = await expectDownloadedFile(await downloadEvent, ['pdf'])
+  expect(bytes.length).toBeLessThanOrEqual(target.bytes)
   expectNoProblems(problems)
 })
