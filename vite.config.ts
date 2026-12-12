@@ -291,7 +291,21 @@ export default defineConfig({
         globPatterns: [
           '**/*.{html,js,mjs,css,ico,png,svg,jpg,jpeg,webp,ttf,woff,woff2,bcmap,wasm,txt,xml}'
         ],
+        // The OCR engine (~4.7 MB) and the Word converter (~0.7 MB) serve two
+        // rarely used tools, so a first visit doesn't download them. They are
+        // cached the first time those tools run (see on-demand-tools below).
+        globIgnores: ['tesseract/**', 'assets/WordToPdfTool-*.js'],
         runtimeCaching: [
+          {
+            urlPattern: ({ url }) =>
+              url.origin === self.location.origin &&
+              (url.pathname.startsWith('/tesseract/') || /^\/assets\/WordToPdfTool-[\w-]+\.js$/.test(url.pathname)),
+            handler: 'CacheFirst',
+            options: {
+              cacheName: 'on-demand-tools',
+              expiration: { maxEntries: 8 }
+            }
+          },
           {
             urlPattern: ({ request, url }) =>
               request.mode === 'navigate' && url.origin === self.location.origin,
