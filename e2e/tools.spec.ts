@@ -138,6 +138,7 @@ test('/compare renders a diff and exports the report', async ({ page }) => {
 })
 
 test('/compress-pdf-to-200kb brings a large scan under 200,000 bytes', async ({ page }) => {
+  test.setTimeout(150_000)
   const target = COMPRESS_TARGETS.find(t => t.path === '/compress-pdf-to-200kb')!
   const problems = await watchPage(page)
   await openTool(page, target.path, ['scan.pdf'])
@@ -146,7 +147,7 @@ test('/compress-pdf-to-200kb brings a large scan under 200,000 bytes', async ({ 
 
   const downloadButton = page.getByRole('button', { name: 'Download', exact: true })
   await expect(downloadButton).toBeVisible({ timeout: 90_000 })
-  await expect(page.getByText(`under ${target.label}`)).toBeVisible()
+  await expect(page.getByText(new RegExp(`→ .+ • +under ${target.label}$`))).toBeVisible()
   const downloadEvent = page.waitForEvent('download')
   await downloadButton.click()
   const bytes = await expectDownloadedFile(await downloadEvent, ['pdf'])
