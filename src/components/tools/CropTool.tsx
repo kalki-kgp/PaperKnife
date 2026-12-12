@@ -525,29 +525,7 @@ export default function CropTool() {
         </div>
       )}
 
-      <ToolSeoContent
-        title="Crop PDF"
-        headline="Crop PDF Margins Without Uploading"
-        description="Remove unwanted white space, scanner borders, and presentation margins from every page. PaperKnife rebuilds the PDF locally with the selected area as the new page size."
-        benefits={[
-          "Crop all pages or only the page ranges you choose.",
-          "Hard-crop rebuild creates new page dimensions instead of only hiding margins.",
-          "Useful for scanned notes, slides, receipts, and documents with large borders.",
-          "100% local: your PDF never leaves your device.",
-        ]}
-        howItWorks={[
-          "Upload the PDF you want to crop.",
-          "Choose margin presets or fine-tune top, right, bottom, and left margins.",
-          "Preview the kept area on the first page.",
-          "Download the rebuilt cropped PDF.",
-        ]}
-        faqs={[
-          { q: "Does Crop PDF apply to every page?", a: "By default, yes. You can switch to Specific mode and enter ranges like 1, 3-5, 9 to crop only those pages." },
-          { q: "Is this a real crop or just hidden margins?", a: "PaperKnife rebuilds pages from the selected area so the output page size matches the kept region. It is not only setting a viewer crop box." },
-          { q: "Will annotations or form fields survive?", a: "Hard-cropping may flatten or drop annotations and form fields because pages are rebuilt from their visible content. Normal text and images are preserved." },
-          { q: "Can I crop one page differently?", a: "You can crop only selected pages, but the same crop rectangle is used for every selected page in this version." },
-        ]}
-      />
+      <ToolSeoContent route="/crop-pdf" />
     </NativeToolLayout>
   )
 }

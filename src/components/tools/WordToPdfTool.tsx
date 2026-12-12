@@ -266,29 +266,7 @@ export default function WordToPdfTool() {
         />
       )}
 
-      <ToolSeoContent
-        title="Word to PDF"
-        headline="Convert Word Documents to PDF"
-        description="Turn Microsoft Word (.docx) documents into clean, shareable PDFs right in your browser. PaperKnife parses and renders your document entirely on-device — no uploads, no account, no waiting. Ideal for sending résumés, reports, and letters as tamper-resistant PDFs."
-        benefits={[
-          'Convert .docx files to PDF without installing Microsoft Word.',
-          'Everything runs locally — your document never leaves your device.',
-          'Preserves the visual layout of typical text documents.',
-          'Free, private, and works offline once loaded.',
-        ]}
-        howItWorks={[
-          'Select or drop a Word (.docx) document.',
-          'Preview how the document will look as a PDF.',
-          "Click 'Convert to PDF' to generate the file on your device.",
-          'Download or share your new PDF.',
-        ]}
-        faqs={[
-          { q: 'Which Word formats are supported?', a: 'PaperKnife supports the modern .docx format. Legacy .doc files should be re-saved as .docx in Word or Google Docs first.' },
-          { q: 'Is the PDF text selectable?', a: "Your choice. 'Faithful' mode renders each page as a high-resolution image that matches Word's layout exactly (text is not selectable). 'Selectable text' mode rebuilds the document with real, searchable, copy-pasteable text and a smaller file size, at the cost of some layout precision." },
-          { q: 'Will my formatting be preserved?', a: 'Typical documents — headings, paragraphs, lists, and images — render closely to the original. Complex tables, multi-column layouts, and embedded fonts may differ slightly.' },
-          { q: 'Are my files uploaded anywhere?', a: 'No. Parsing and conversion happen entirely in your browser. No file bytes are ever sent to a server.' },
-        ]}
-      />
+      <ToolSeoContent route="/word-to-pdf" />
     </NativeToolLayout>
   )
 }

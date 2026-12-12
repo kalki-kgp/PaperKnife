@@ -466,29 +466,7 @@ export default function CompareTool() {
         </>
       )}
 
-      <ToolSeoContent
-        title="Compare PDFs"
-        headline="Compare two PDFs and see exactly what changed"
-        description="Drop two PDF files and PaperKnife highlights every word-level edit or visual tweak, page by page. Everything runs locally in your browser — no uploads, no servers, no tracking."
-        benefits={[
-          'Catch silent edits to contracts, invoices, and reports before you sign or send.',
-          'Toggle between word-level text diff and full-page visual diff with one tap.',
-          'Works on color scans and layout changes thanks to the pixel-matched visual mode.',
-          'Keeps your documents private: comparison happens entirely on your device.',
-        ]}
-        howItWorks={[
-          'Drop or select the original PDF on the left.',
-          'Drop or select the revised PDF on the right.',
-          'Flip between Text and Visual modes and page through the document.',
-          'Scan the highlighted additions, removals, and modifications.',
-        ]}
-        faqs={[
-          { q: 'Does Text mode work on scanned PDFs?', a: 'No — Text mode relies on selectable text embedded in the PDF. For image-only scans, use Visual mode which compares the rendered pixels directly.' },
-          { q: 'How are "modified" words detected?', a: 'When a removed word sits right next to an added word in the diff stream, PaperKnife treats the pair as a modification and paints both sides amber.' },
-          { q: 'What if the documents have different page counts?', a: 'Pages are compared strictly one-to-one. Any page that only exists in one document is shown on its side with a "No matching page" placeholder on the other side.' },
-          { q: 'Will the comparison catch font or layout changes?', a: 'Text mode focuses on word changes, so it ignores cosmetic re-layouts. Switch to Visual mode to see any visible difference, including font, layout, color, and image edits.' },
-        ]}
-      />
+      <ToolSeoContent route="/compare" />
     </NativeToolLayout>
   )
 }

@@ -298,29 +298,7 @@ export default function SignatureTool() {
           <button onClick={closeFile} className="w-full py-2 text-[10px] font-black uppercase text-gray-300 hover:text-terracotta-500 transition-colors">Close File</button>
         </div>
       )}
-      <ToolSeoContent
-        title="PDF Signature"
-        headline="Add Electronic Signatures to PDF Documents"
-        description="Sign your PDF documents by drawing your signature or uploading an image of it, then dragging it into place on any page. Everything happens in your browser. No account needed, no data uploaded, fully private."
-        benefits={[
-          "Add your signature to contracts, forms, and documents instantly.",
-          "Draw with your finger, mouse or stylus, or upload a PNG or JPG.",
-          "Place and resize the signature on any page.",
-          "100% private: your signature and documents stay on your device.",
-        ]}
-        howItWorks={[
-          "Upload the PDF you want to sign.",
-          "Draw your signature, or upload an image of it.",
-          "Pick the page, then drag and resize the signature into place.",
-          "Click Sign & Save and download your signed document.",
-        ]}
-        faqs={[
-          { q: "Is this a legally binding signature?", a: "PaperKnife places an image of your signature on the page. Legal validity depends on your jurisdiction and the type of document. For digital signatures backed by a certificate, specialized software may be required." },
-          { q: "Can I place the signature on a specific page?", a: "Yes. Use the page arrows above the preview to pick a page — it opens on the last page, where signature lines usually are — then drag the signature where you want it." },
-          { q: "Can I use a handwritten signature image?", a: "Yes. Upload a photo or scan of your signature as PNG or JPG. A PNG with a transparent background looks best." },
-          { q: "Is my signature data stored?", a: "No. Your signature is used only during the current session to stamp the PDF. It is never stored, transmitted, or logged." },
-        ]}
-      />
+      <ToolSeoContent route="/signature" />
     </NativeToolLayout>
   )
 }
