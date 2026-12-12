@@ -27,6 +27,7 @@ import { PaperKnifeLogo } from '../Logo'
 import { ActivityEntry, getRecentActivity, clearActivity } from '../../utils/recentActivity'
 import { getInitialOfflineProgress, subscribeOfflineStatus, type OfflineProgress } from '../../utils/offlineStatus'
 import type { DesignVariant } from '../../utils/designVariant'
+import { COMPRESS_TARGETS } from '../../seo'
 
 interface LayoutProps {
   children: React.ReactNode
@@ -112,7 +113,9 @@ export default function LayoutMidnight({ children, tools, onFileDrop, variant, o
     }
   }, [onFileDrop])
 
-  const activeTool = tools.find(t => t.path === location.pathname)
+  // The compress-to-size landing pages are Compress with a limit picked.
+  const toolPath = COMPRESS_TARGETS.some(t => t.path === location.pathname) ? '/compress' : location.pathname
+  const activeTool = tools.find(t => t.path === toolPath)
 
   const isHome = location.pathname === '/'
 
