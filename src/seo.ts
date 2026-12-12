@@ -18,6 +18,31 @@ export interface RouteSeo {
 }
 
 /**
+ * Landing pages for "compress PDF to 100 KB" style searches: forms and portals
+ * often cap uploads at these sizes. Each opens Compress with that limit picked.
+ */
+// Decimal bytes: a file under 100,000 bytes passes whether a portal counts a KB
+// as 1,000 or 1,024 bytes.
+export const COMPRESS_TARGETS = [
+  { path: '/compress-pdf-to-100kb', bytes: 100_000, label: '100 KB' },
+  { path: '/compress-pdf-to-200kb', bytes: 200_000, label: '200 KB' },
+  { path: '/compress-pdf-to-500kb', bytes: 500_000, label: '500 KB' },
+  { path: '/compress-pdf-to-1mb', bytes: 1_000_000, label: '1 MB' }
+] as const
+
+export type CompressTarget = (typeof COMPRESS_TARGETS)[number]
+
+const compressTargetSeo = Object.fromEntries(
+  COMPRESS_TARGETS.map(({ path, label }) => [
+    path,
+    {
+      title: `Compress PDF to ${label} Online, Free & Private | PaperKnife`,
+      description: `Shrink a PDF to under ${label} for a form or portal upload. PaperKnife finds the best quality that fits, right in your browser. No uploads, no sign-up.`
+    }
+  ])
+) as Record<string, RouteSeo>
+
+/**
  * Every indexable route needs its own title, description and canonical.
  * Without these each route served the homepage's head, canonical included,
  * which told Google all 22 sitemap URLs were duplicates of "/".
@@ -43,6 +68,7 @@ export const routeSeo: Record<string, RouteSeo> = {
     description:
       'Shrink PDF file size with adjustable quality presets. Compression runs locally in your browser — no uploads, no sign-up, no file size limits.'
   },
+  ...compressTargetSeo,
   '/protect': {
     title: 'Password Protect PDF — Encrypt Locally | PaperKnife',
     description:
