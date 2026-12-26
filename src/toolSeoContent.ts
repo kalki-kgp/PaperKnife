@@ -198,16 +198,18 @@ export const toolSeoContent: Record<string, ToolSeoText> = {
   "/fill-pdf": {
     "title": "Fill PDF Form",
     "headline": "Fill In PDF Forms Online, Privately",
-    "description": "Type answers straight into a PDF's form fields — text boxes, checkboxes, radio buttons and dropdowns — then download the completed form or sign it. Everything runs in your browser, so the form and your answers never leave your device.",
+    "description": "Type into any PDF form, then download the completed copy or sign it. If the form has fields, fill them in. If it is a scan or a plain printed page, tap where you want to write and type there. Everything runs in your browser, so the form and your answers never leave your device.",
     "benefits": [
+      "Write on any PDF, including scans and forms with no fields.",
       "Fill text fields, checkboxes, radio buttons and dropdowns.",
+      "Type in any language your device can show, including Hindi and Arabic.",
       "Works with forms that block editing, such as many tax and government forms.",
       "Lock your answers into the page before sending, or keep them editable.",
       "Go straight from a filled form to adding your signature."
     ],
     "howItWorks": [
-      "Open a fillable PDF form.",
-      "Type into the fields on the page, or switch to the list view on a phone.",
+      "Open a PDF form.",
+      "Fill in the blue boxes, or tap anywhere on the page to add text, a tick or the date.",
       "Save the filled PDF.",
       "Download or share it, or choose “Sign this PDF” to add your signature."
     ],
@@ -217,8 +219,12 @@ export const toolSeoContent: Record<string, ToolSeoText> = {
         "a": "No. The form is read and filled entirely in your browser. Nothing you type is sent to a server."
       },
       {
-        "q": "Why does my PDF say it has no fillable fields?",
-        "a": "Some forms are just printed pages with lines — scanned or exported without interactive fields. Those can't be typed into here. You can still sign them with the Signature tool."
+        "q": "Can I fill a scanned form, or one with no fields?",
+        "a": "Yes. Tap the page where you want to write and type. You can drag the text into place, change its size, and add ticks, crosses or today's date."
+      },
+      {
+        "q": "The form has one box for each letter. How do I line up my text?",
+        "a": "Type your text and drag its left edge to the first box. Then drag the round handle on the right until the letters sit in their boxes."
       },
       {
         "q": "What is an XFA form?",
