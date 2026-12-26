@@ -13,7 +13,7 @@ import { crc32, deflateSync } from 'node:zlib'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import JSZip from 'jszip'
-import { PDFDocument, StandardFonts, rgb } from 'pdf-lib'
+import { PDFDocument, PDFHexString, PDFName, StandardFonts, degrees, rgb } from 'pdf-lib'
 
 export const FIXTURE_DIR = join(dirname(fileURLToPath(import.meta.url)), '.fixtures')
 export const fixture = (name: string) => join(FIXTURE_DIR, name)
@@ -107,6 +107,40 @@ const formPdf = async () => {
   return doc.save()
 }
 
+// Everything about real forms that has gone wrong in Fill PDF: a field printed
+// on two pages, a small address box, list options pdf-lib has no font for, and
+// formatted text it refuses to read.
+const trickyFormPdf = async () => {
+  const doc = await PDFDocument.create()
+  const first = doc.addPage([612, 792]), second = doc.addPage([612, 792])
+  const form = doc.getForm()
+  const account = form.createTextField('account')
+  account.addToPage(first, { x: 72, y: 700, width: 200, height: 20 })
+  account.addToPage(second, { x: 72, y: 700, width: 200, height: 20 })
+  account.acroField.setDefaultAppearance('/Helv 0 Tf 0 g')
+  const address = form.createTextField('address')
+  address.enableMultiline()
+  address.addToPage(first, { x: 72, y: 600, width: 160, height: 40 })
+  form.createTextField('branch').addToPage(second, { x: 72, y: 600, width: 200, height: 20 })
+  const remarks = form.createTextField('remarks')
+  remarks.addToPage(second, { x: 72, y: 500, width: 200, height: 20 })
+  remarks.enableRichFormatting()
+  const state = form.createOptionList('state')
+  state.addToPage(first, { x: 72, y: 500, width: 160, height: 60 })
+  state.acroField.setDefaultAppearance('/Helv 0 Tf 0 g')
+  state.acroField.dict.set(PDFName.of('Opt'), doc.context.obj(['महाराष्ट्र', 'गुजरात'].map(option => PDFHexString.fromText(option))))
+  return doc.save()
+}
+
+const rotatedPdf = async () => {
+  const doc = await PDFDocument.create()
+  const page = doc.addPage([612, 792])
+  page.drawText('A page scanned sideways', { x: 72, y: 700, size: 18 })
+  page.setCropBox(20, 30, 560, 700)
+  page.setRotation(degrees(90))
+  return doc.save()
+}
+
 const sampleDocx = async () => {
   const zip = new JSZip()
   zip.file('[Content_Types].xml', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/></Types>')
@@ -119,6 +153,9 @@ export const writeFixtures = async () => {
   mkdirSync(FIXTURE_DIR, { recursive: true })
   writeFileSync(fixture('sample.pdf'), await samplePdf())
   writeFileSync(fixture('form.pdf'), await formPdf())
+  writeFileSync(fixture('tricky-form.pdf'), await trickyFormPdf())
+  writeFileSync(fixture('rotated.pdf'), await rotatedPdf())
+  writeFileSync(fixture('broken.pdf'), '%PDF-1.7 and then nothing a reader could use')
   writeFileSync(fixture('sample.png'), PNG)
   writeFileSync(fixture('sample.docx'), await sampleDocx())
   writeFileSync(fixture('scan.pdf'), await scanPdf())
