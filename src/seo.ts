@@ -117,7 +117,7 @@ export const routeSeo: Record<string, RouteSeo> = {
   '/fill-pdf': {
     title: 'Fill PDF Forms Online — Free, No Upload | PaperKnife',
     description:
-      'Type into PDF form fields, tick checkboxes and pick options, then download or sign the completed form. Runs in your browser; nothing is uploaded.'
+      'Type into any PDF form, even a scan with no fields. Add text, ticks and dates, then download or sign it. Runs in your browser; nothing is uploaded.'
   },
   '/grayscale': {
     title: 'Convert PDF to Grayscale — Free & Private | PaperKnife',
